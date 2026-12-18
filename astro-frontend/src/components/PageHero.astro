@@ -9,12 +9,32 @@ interface Props {
 }
 
 const { page, home = false } = Astro.props;
-const mediaRelation = page.hero?.media;
+const mediaRelation = home ? null : page.hero?.media;
 const media: PayloadMedia | null =
   typeof mediaRelation === 'string'
     ? await getMediaByID(mediaRelation)
     : mediaRelation ?? null;
 const mediaURL = resolveMediaURL(media);
+const backgroundImageRelation = page.hero?.backgroundImage;
+const backgroundImage: PayloadMedia | null =
+  typeof backgroundImageRelation === 'string'
+    ? await getMediaByID(backgroundImageRelation)
+    : backgroundImageRelation ?? null;
+const selectedBackgroundURL = resolveMediaURL(backgroundImage);
+const heroBackgrounds: Record<string, string> = {
+  about: '/media/stratup-meet.jpeg',
+  contact: '/media/stratup-meet.jpeg',
+  services: '/media/hero-field.svg',
+  'servicesai-automation': '/media/hero-field.svg',
+  'servicesweb-development': '/media/project-workflow.svg',
+  'servicesdigital-products': '/media/project-product.svg',
+  solutions: '/media/project-workflow.svg',
+  work: '/media/project-product.svg',
+  insights: '/media/hero-field.svg',
+};
+const heroBackground =
+  selectedBackgroundURL ??
+  (home ? '/media/stratup-meet.jpeg' : (heroBackgrounds[page.slug] ?? '/media/hero-field.svg'));
 const heroLinks = (page.hero?.links ?? [])
   .map((item: PayloadLink) => ({
     href: resolvePayloadLink(item.link),
@@ -25,7 +45,10 @@ const heroLinks = (page.hero?.links ?? [])
   .filter((item) => item.href && item.label);
 ---
 
-<section class:list={['page-hero', `page-hero--${page.hero?.type ?? 'lowImpact'}`, home && 'page-hero--home']}>
+<section
+  class:list={['page-hero', `page-hero--${page.hero?.type ?? 'lowImpact'}`, home && 'page-hero--home']}
+  style={`--hero-background: url("${heroBackground}")`}
+>
   <div class="container hero-layout">
     <div class="hero-copy">
       <p class="eyebrow eyebrow--light">{home ? 'A software and AI studio' : 'Software, thoughtfully built'}</p>
@@ -46,7 +69,7 @@ const heroLinks = (page.hero?.links ?? [])
         </div>
       )}
     </div>
-    {mediaURL && (
+    {mediaURL && !home && (
       <figure class="hero-visual">
         <img src={mediaURL} alt={media?.alt ?? ''} fetchpriority="high" />
         <figcaption>{media?.alt ?? 'Original abstract illustration'}</figcaption>
@@ -60,9 +83,12 @@ const heroLinks = (page.hero?.links ?? [])
     position: relative;
     overflow: hidden;
     padding-block: clamp(5rem, 11vw, 9.5rem);
-    background:
-      radial-gradient(ellipse at 86% 30%, rgb(101 139 93 / 24%), transparent 36%),
-      var(--ink);
+    background-color: var(--ink);
+    background-image:
+      linear-gradient(90deg, rgb(11 22 20 / 92%) 0%, rgb(11 22 20 / 80%) 42%, rgb(11 22 20 / 42%) 100%),
+      var(--hero-background, url('/media/hero-field.svg'));
+    background-position: center;
+    background-size: cover;
     color: var(--paper);
   }
 
@@ -119,7 +145,10 @@ const heroLinks = (page.hero?.links ?? [])
   }
 
   .page-hero--lowImpact {
-    background: var(--paper-warm);
+    background-color: var(--paper-warm);
+    background-image:
+      linear-gradient(90deg, rgb(240 238 229 / 97%) 0%, rgb(240 238 229 / 87%) 42%, rgb(240 238 229 / 35%) 100%),
+      var(--hero-background, url('/media/hero-field.svg'));
     color: var(--ink);
   }
 
@@ -134,6 +163,48 @@ const heroLinks = (page.hero?.links ?? [])
     color: var(--ink);
   }
 
+  .page-hero--home {
+    display: grid;
+    min-height: clamp(36rem, 78svh, 50rem);
+    align-items: center;
+    padding-block: clamp(5rem, 10vw, 8rem);
+    background-color: var(--ink);
+    background-image:
+      linear-gradient(90deg, rgb(11 22 20 / 93%) 0%, rgb(11 22 20 / 84%) 36%, rgb(11 22 20 / 54%) 70%, rgb(11 22 20 / 28%) 100%),
+      linear-gradient(0deg, rgb(11 22 20 / 28%), transparent 58%),
+      var(--hero-background, url('/media/stratup-meet.jpeg'));
+    background-position: center, center, center 44%;
+    background-size: cover;
+    color: var(--paper);
+  }
+
+  .page-hero--home .hero-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page-hero--home .hero-copy {
+    max-width: 60rem;
+  }
+
+  .page-hero--home .hero-copy h1 {
+    max-width: 17ch;
+    font-size: clamp(3.2rem, 6.8vw, 6.4rem);
+  }
+
+  .page-hero--home .eyebrow,
+  .page-hero--home .hero-intro {
+    color: #eef2e9;
+  }
+
+  :global(.page-hero--home .hero-intro p) {
+    color: #eef2e9;
+  }
+
+  .page-hero--home .button--outline {
+    border-color: rgb(255 255 255 / 78%);
+    color: var(--paper);
+  }
+
   @media (max-width: 760px) {
     .hero-layout {
       grid-template-columns: 1fr;
@@ -145,7 +216,18 @@ const heroLinks = (page.hero?.links ?? [])
     }
 
     .page-hero--home {
-      padding-top: 5rem;
+      min-height: clamp(34rem, 76svh, 44rem);
+      padding-block: 4.5rem;
+      background-image:
+        linear-gradient(90deg, rgb(11 22 20 / 84%), rgb(11 22 20 / 69%)),
+        linear-gradient(0deg, rgb(11 22 20 / 32%), transparent 64%),
+        var(--hero-background, url('/media/stratup-meet.jpeg'));
+      background-position: center, center, 58% center;
+    }
+
+    .page-hero--home .hero-copy h1 {
+      max-width: 12ch;
+      font-size: clamp(3rem, 12vw, 4.4rem);
     }
   }
 </style>

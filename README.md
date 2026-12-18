@@ -60,6 +60,13 @@ npm --prefix astro-frontend run start
 Astro renders pages at request time and reads published content from Payload
 using `PAYLOAD_URL`, so the frontend does not need Payload data during its build.
 
+## Editing hero backgrounds
+
+In Payload Admin, open a page and choose an image in the **Hero → Background
+Image** field. If it is left empty, the website uses a locally selected image
+based on the page purpose. Insight heroes use the post's **Hero Image**, and
+project heroes use the project's **Cover Image**.
+
 ## Upsun deployment
 
 The `.upsun/config.yaml` file defines Payload, Astro, a MongoDB service, and the

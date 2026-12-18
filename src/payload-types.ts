@@ -202,6 +202,10 @@ export interface Page {
         }[]
       | null;
     media?: (string | null) | Media;
+    /**
+     * Optional full-width image behind the hero text.
+     */
+    backgroundImage?: (string | null) | Media;
   };
   layout: (
     | CallToActionBlock
@@ -1238,6 +1242,7 @@ export interface PagesSelect<T extends boolean = true> {
               id?: T;
             };
         media?: T;
+        backgroundImage?: T;
       };
   layout?:
     | T

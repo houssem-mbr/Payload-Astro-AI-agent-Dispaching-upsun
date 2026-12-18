@@ -61,11 +61,22 @@ export const hero: Field = {
     {
       name: 'media',
       type: 'upload',
+      label: 'Foreground Media',
       admin: {
         condition: (_, { type } = {}) => ['highImpact', 'mediumImpact'].includes(type),
       },
       relationTo: 'media',
       required: true,
+    },
+    {
+      name: 'backgroundImage',
+      type: 'upload',
+      label: 'Background Image',
+      relationTo: 'media',
+      admin: {
+        condition: (_, { type } = {}) => type !== 'none',
+        description: 'Optional full-width image behind the hero text.',
+      },
     },
   ],
   label: false,

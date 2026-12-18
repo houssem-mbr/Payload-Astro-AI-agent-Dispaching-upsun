@@ -48,18 +48,40 @@ const coverURL = resolveMediaURL(cover);
 
 <style>
   .project-hero {
-    padding-top: clamp(3rem, 7vw, 6rem);
-    background: var(--paper-green);
+    position: relative;
+    display: flex;
+    min-height: clamp(34rem, 66svh, 48rem);
+    align-items: flex-end;
+    overflow: hidden;
+    isolation: isolate;
+    padding-block: clamp(4rem, 8vw, 7rem);
+    background-color: var(--ink);
+    background-image:
+      linear-gradient(90deg, rgb(11 22 20 / 92%), rgb(11 22 20 / 62%) 68%, rgb(11 22 20 / 34%)),
+      url('/media/project-product.svg');
+    background-position: center;
+    background-size: cover;
+    color: var(--paper);
+  }
+
+  .project-hero::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(0deg, rgb(11 22 20 / 34%), transparent 75%);
+    content: '';
   }
 
   .project-hero-copy {
+    position: relative;
+    z-index: 1;
     max-width: 64rem;
   }
 
   .back-link {
     display: inline-block;
     margin-bottom: 2rem;
-    color: var(--muted);
+    color: #e2e9df;
     font-size: 0.82rem;
     font-weight: 700;
     text-decoration: none;
@@ -78,20 +100,24 @@ const coverURL = resolveMediaURL(cover);
 
   .project-hero h1 {
     max-width: 15ch;
+    color: var(--paper);
   }
 
   .project-summary {
     max-width: 46rem;
     margin-bottom: 3rem;
-    color: var(--muted);
+    color: #e2e9df;
     font-size: clamp(1.15rem, 2vw, 1.5rem);
   }
 
   .project-cover {
-    width: min(var(--content-width), calc(100% - var(--page-gutter) * 2));
-    max-height: 42rem;
-    margin: 0 auto;
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
+    object-position: center 42%;
   }
 
   .project-body {
@@ -100,8 +126,13 @@ const coverURL = resolveMediaURL(cover);
   }
 
   @media (max-width: 700px) {
+    .project-hero {
+      min-height: 36rem;
+      padding-block: 3.5rem;
+    }
+
     .project-cover {
-      aspect-ratio: 1.2;
+      object-position: 58% center;
     }
   }
 </style>

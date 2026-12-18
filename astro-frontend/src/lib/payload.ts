@@ -191,6 +191,7 @@ export interface PayloadPage {
     richText?: LexicalDocument | null;
     links?: PayloadLink[] | null;
     media?: PayloadMedia | string | null;
+    backgroundImage?: PayloadMedia | string | null;
   } | null;
   layout?: PayloadPageBlock[] | null;
   meta?: PayloadSEO | null;
