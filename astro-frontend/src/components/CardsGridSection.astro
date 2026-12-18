@@ -1,0 +1,169 @@
+---
+import SectionHeading from './SectionHeading.astro';
+import { getMediaByID, resolveMediaURL, resolvePayloadLink } from '../lib/payload';
+import type { CardsGridBlock, PayloadMedia } from '../lib/payload';
+
+interface Props {
+  block: CardsGridBlock;
+}
+
+const { block } = Astro.props;
+const cards = await Promise.all(
+  (block.cards ?? []).map(async (card) => {
+    const media: PayloadMedia | null =
+      typeof card.media === 'string'
+        ? await getMediaByID(card.media)
+        : (card.media ?? null);
+
+    return {
+      ...card,
+      imageURL: resolveMediaURL(media),
+      imageAlt: media?.alt ?? '',
+      href: resolvePayloadLink(card.link),
+    };
+  })
+);
+---
+
+<section class:list={['section', 'cards-section', `cards-section--${block.variant}`]}>
+  <div class="container">
+    <SectionHeading eyebrow={block.eyebrow} heading={block.heading} intro={block.intro} />
+    {cards.length > 0 ? (
+      <div class="cards-grid">
+        {cards.map((card, index) => (
+          <article class="service-card">
+            {card.imageURL ? (
+              <img class="card-image" src={card.imageURL} alt={card.imageAlt} loading="lazy" />
+            ) : (
+              <span class="card-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+            )}
+            <div class="service-card-copy">
+              <h3>{card.title}</h3>
+              <p>{card.description}</p>
+              {card.href && <a class="text-link" href={card.href}>Explore <span class="visually-hidden">{card.title}</span></a>}
+            </div>
+          </article>
+        ))}
+      </div>
+    ) : (
+      <p class="empty-state">This section is being prepared.</p>
+    )}
+  </div>
+</section>
+
+<style>
+  .cards-section--solutions {
+    background: var(--paper-green);
+  }
+
+  .cards-section--products {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .cards-section--products :global(.section-header > div > h2),
+  .cards-section--products :global(.section-header > p) {
+    color: var(--paper);
+  }
+
+  .cards-section--products :global(.section-header > p) {
+    opacity: 0.78;
+  }
+
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .service-card {
+    display: flex;
+    min-height: 21rem;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .cards-section--products .service-card {
+    border-color: rgb(255 255 255 / 18%);
+    background: #19332f;
+    color: var(--paper);
+  }
+
+  .card-image {
+    width: 100%;
+    height: 10rem;
+    object-fit: cover;
+  }
+
+  .card-number {
+    display: flex;
+    height: 10rem;
+    align-items: flex-end;
+    padding: 1rem 1.35rem;
+    background:
+      linear-gradient(140deg, transparent 52%, rgb(217 239 137 / 42%) 52.2%, transparent 76%),
+      var(--paper-green);
+    color: #53694c;
+    font-family: var(--serif);
+    font-size: 2rem;
+  }
+
+  .cards-section--products .card-number {
+    background:
+      linear-gradient(140deg, transparent 52%, rgb(217 239 137 / 25%) 52.2%, transparent 76%),
+      #27433c;
+    color: var(--accent);
+  }
+
+  .service-card-copy {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 1.4rem;
+  }
+
+  .service-card-copy p {
+    color: var(--muted);
+  }
+
+  .cards-section--products .service-card-copy p {
+    color: #c1cbc1;
+  }
+
+  .service-card-copy .text-link {
+    margin-top: auto;
+    padding-top: 0.5rem;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+
+  .empty-state {
+    padding: 2rem;
+    border: 1px dashed var(--line);
+    color: var(--muted);
+    text-align: center;
+  }
+
+  @media (max-width: 850px) {
+    .cards-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 560px) {
+    .cards-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

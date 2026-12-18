@@ -1,0 +1,88 @@
+---
+import RichText from './RichText.astro';
+import { resolvePayloadLink } from '../lib/payload';
+import type { CallToActionBlock } from '../lib/payload';
+
+interface Props {
+  block: CallToActionBlock;
+}
+
+const { block } = Astro.props;
+const links = (block.links ?? [])
+  .map(({ link }) => ({
+    href: resolvePayloadLink(link),
+    label: link.label,
+    newTab: link.newTab === true,
+  }))
+  .filter((link) => link.href && link.label);
+---
+
+<section class="cta-section section">
+  <div class="container cta-layout">
+    <div class="cta-copy">
+      {block.richText && <RichText data={block.richText} />}
+    </div>
+    {links.length > 0 && (
+      <div class="cta-actions">
+        {links.map((link, index) => (
+          <a
+            class:list={['button', index > 0 && 'button--outline']}
+            href={link.href}
+            target={link.newTab ? '_blank' : undefined}
+            rel={link.newTab ? 'noopener noreferrer' : undefined}
+          >
+            {link.label}<span aria-hidden="true">-&gt;</span>
+          </a>
+        ))}
+      </div>
+    )}
+  </div>
+</section>
+
+<style>
+  .cta-section {
+    background:
+      radial-gradient(ellipse at 90% 50%, rgb(148 176 114 / 18%), transparent 36%),
+      var(--ink);
+    color: var(--paper);
+  }
+
+  .cta-layout {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3rem;
+  }
+
+  .cta-copy {
+    max-width: 48rem;
+  }
+
+  .cta-copy :global(h1),
+  .cta-copy :global(h2),
+  .cta-copy :global(h3) {
+    max-width: 15ch;
+    margin-bottom: 0.7rem;
+  }
+
+  .cta-copy :global(p) {
+    max-width: 54ch;
+    margin-bottom: 0;
+    color: #c5d0c4;
+  }
+
+  .cta-actions {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  @media (max-width: 760px) {
+    .cta-layout {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+  }
+</style>

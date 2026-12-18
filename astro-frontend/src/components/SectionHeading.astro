@@ -1,0 +1,28 @@
+---
+interface Props {
+  eyebrow?: string | null;
+  heading: string;
+  intro?: string | null;
+  theme?: 'light' | 'dark';
+}
+
+const { eyebrow, heading, intro, theme = 'light' } = Astro.props;
+---
+
+<header class:list={['section-header', theme === 'dark' && 'section-header--dark']}>
+  <div>
+    {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+    <h2>{heading}</h2>
+  </div>
+  {intro && <p>{intro}</p>}
+</header>
+
+<style>
+  .section-header--dark .eyebrow {
+    color: #c5d2c3;
+  }
+
+  .section-header--dark > div > h2 {
+    color: var(--paper);
+  }
+</style>

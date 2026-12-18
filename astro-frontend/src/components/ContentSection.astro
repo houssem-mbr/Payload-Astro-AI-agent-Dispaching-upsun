@@ -1,0 +1,69 @@
+---
+import RichText from './RichText.astro';
+import { resolvePayloadLink } from '../lib/payload';
+import type { ContentBlock } from '../lib/payload';
+
+interface Props {
+  block: ContentBlock;
+}
+
+const { block } = Astro.props;
+---
+
+{block.columns && block.columns.length > 0 && (
+  <section class="section content-section">
+    <div class="container content-columns">
+      {block.columns.map((column) => {
+        const href = column.enableLink ? resolvePayloadLink(column.link) : null;
+
+        return (
+          <article class:list={['content-column', `content-column--${column.size ?? 'oneThird'}`]}>
+            <RichText data={column.richText} />
+            {href && column.link?.label && <a class="text-link" href={href}>{column.link.label}</a>}
+          </article>
+        );
+      })}
+    </div>
+  </section>
+)}
+
+<style>
+  .content-columns {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+  }
+
+  .content-column {
+    grid-column: span 4;
+  }
+
+  .content-column--half {
+    grid-column: span 6;
+  }
+
+  .content-column--twoThirds {
+    grid-column: span 8;
+  }
+
+  .content-column--full {
+    grid-column: 1 / -1;
+  }
+
+  .content-column--oneThird .rich-text {
+    font-size: 0.94rem;
+  }
+
+  @media (max-width: 700px) {
+    .content-columns {
+      grid-template-columns: 1fr;
+    }
+
+    .content-column,
+    .content-column--half,
+    .content-column--twoThirds,
+    .content-column--full {
+      grid-column: auto;
+    }
+  }
+</style>

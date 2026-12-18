@@ -1,0 +1,30 @@
+---
+import PageHero from '../components/PageHero.astro';
+import PageSections from '../components/PageSections.astro';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { getMediaURL, getPageBySlug } from '../lib/payload';
+import { BRAND } from '../lib/site';
+
+const page = await getPageBySlug('home');
+const image = page ? await getMediaURL(page.meta?.image) : null;
+---
+
+<SiteLayout
+  title={page?.meta?.title ?? page?.title ?? BRAND.name}
+  description={page?.meta?.description}
+  image={image}
+>
+  {page ? (
+    <>
+      <PageHero page={page} home />
+      <PageSections blocks={page.layout} />
+    </>
+  ) : (
+    <section class="container status-message" aria-labelledby="home-empty-title">
+      <p class="eyebrow">Content is being prepared</p>
+      <h1 id="home-empty-title">A thoughtful digital studio, coming soon.</h1>
+      <p>The published home page will appear here when it is ready.</p>
+      <a class="button" href="/contact/">Contact us <span aria-hidden="true">-&gt;</span></a>
+    </section>
+  )}
+</SiteLayout>

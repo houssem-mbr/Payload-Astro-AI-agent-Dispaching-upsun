@@ -1,0 +1,85 @@
+---
+import type { PayloadPost } from '../lib/payload';
+import { getMediaByID, resolveMediaURL } from '../lib/payload';
+import type { PayloadMedia } from '../lib/payload';
+
+interface Props {
+  post: PayloadPost;
+}
+
+const { post } = Astro.props;
+const cover: PayloadMedia | null =
+  typeof post.heroImage === 'string'
+    ? await getMediaByID(post.heroImage)
+    : (post.heroImage ?? null);
+const imageURL = resolveMediaURL(cover);
+const publishedDate = post.publishedAt
+  ? new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(post.publishedAt))
+  : null;
+const categories = (post.categories ?? [])
+  .filter((category) => typeof category === 'object')
+  .map((category) => category.title);
+---
+
+<article class="article-card">
+  {imageURL && <img class="article-card-image" src={imageURL} alt={cover?.alt ?? ''} loading="lazy" />}
+  <div class="article-card-top">
+    <p class="eyebrow">{categories.join(' / ') || 'Field notes'}</p>
+    {publishedDate && <time datetime={post.publishedAt ?? undefined}>{publishedDate}</time>}
+  </div>
+  <h3><a href={`/insights/${post.slug}/`}>{post.title}</a></h3>
+  {post.meta?.description && <p>{post.meta.description}</p>}
+  <a class="text-link" href={`/insights/${post.slug}/`}>Read article</a>
+</article>
+
+<style>
+  .article-card {
+    display: flex;
+    min-height: 18rem;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: clamp(1.3rem, 2.5vw, 2rem);
+    border-top: 1px solid var(--line);
+  }
+
+  .article-card-image {
+    width: 100%;
+    aspect-ratio: 1.65;
+    margin-bottom: 1.25rem;
+    object-fit: cover;
+  }
+
+  .article-card-top {
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .article-card-top time {
+    color: var(--muted);
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  .article-card h3 {
+    max-width: 22ch;
+    margin-block: 0.7rem 0.6rem;
+    font-family: var(--serif);
+    font-size: clamp(1.5rem, 2.5vw, 2rem);
+    font-weight: 500;
+    letter-spacing: -0.035em;
+  }
+
+  .article-card h3 a {
+    text-decoration: none;
+  }
+
+  .article-card > p:not(.eyebrow) {
+    color: var(--muted);
+  }
+
+  .article-card .text-link {
+    margin-top: auto;
+  }
+</style>

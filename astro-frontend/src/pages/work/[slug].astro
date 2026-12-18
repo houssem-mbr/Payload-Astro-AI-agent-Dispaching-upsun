@@ -1,0 +1,107 @@
+---
+import RichText from '../../components/RichText.astro';
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { getMediaByID, getMediaURL, getProjectBySlug, resolveMediaURL, type PayloadMedia } from '../../lib/payload';
+
+const project = Astro.params.slug
+  ? await getProjectBySlug(Astro.params.slug)
+  : null;
+if (!project) Astro.response.status = 404;
+const cover: PayloadMedia | null = project
+  ? typeof project.coverImage === 'string'
+    ? await getMediaByID(project.coverImage)
+    : (project.coverImage ?? null)
+  : null;
+const image = await getMediaURL(project?.meta?.image ?? cover);
+const coverURL = resolveMediaURL(cover);
+---
+
+<SiteLayout
+  title={project?.meta?.title ?? project?.title ?? 'Project not found'}
+  description={project?.meta?.description ?? project?.summary}
+  image={image}
+  type="article"
+>
+  {project ? (
+    <article class="project-page">
+      <header class="project-hero">
+        <div class="container project-hero-copy">
+          <a class="back-link" href="/work/">&lt;- All work</a>
+          {project.isIllustrative && <p class="sample-label">Illustrative sample project</p>}
+          <h1>{project.title}</h1>
+          <p class="project-summary">{project.summary}</p>
+        </div>
+        {coverURL && <img class="project-cover" src={coverURL} alt={cover?.alt ?? ''} fetchpriority="high" />}
+      </header>
+      <div class="container project-body">
+        <RichText data={project.content} />
+      </div>
+    </article>
+  ) : (
+    <section class="container status-message" aria-labelledby="project-not-found-title">
+      <p class="eyebrow">404</p>
+      <h1 id="project-not-found-title">Project not found</h1>
+      <a class="button" href="/work/">Return to work <span aria-hidden="true">-&gt;</span></a>
+    </section>
+  )}
+</SiteLayout>
+
+<style>
+  .project-hero {
+    padding-top: clamp(3rem, 7vw, 6rem);
+    background: var(--paper-green);
+  }
+
+  .project-hero-copy {
+    max-width: 64rem;
+  }
+
+  .back-link {
+    display: inline-block;
+    margin-bottom: 2rem;
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .sample-label {
+    width: fit-content;
+    margin-bottom: 1.25rem;
+    padding: 0.3rem 0.55rem;
+    background: var(--accent);
+    font-size: 0.7rem;
+    font-weight: 750;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .project-hero h1 {
+    max-width: 15ch;
+  }
+
+  .project-summary {
+    max-width: 46rem;
+    margin-bottom: 3rem;
+    color: var(--muted);
+    font-size: clamp(1.15rem, 2vw, 1.5rem);
+  }
+
+  .project-cover {
+    width: min(var(--content-width), calc(100% - var(--page-gutter) * 2));
+    max-height: 42rem;
+    margin: 0 auto;
+    object-fit: cover;
+  }
+
+  .project-body {
+    max-width: 54rem;
+    padding-block: 4rem 7rem;
+  }
+
+  @media (max-width: 700px) {
+    .project-cover {
+      aspect-ratio: 1.2;
+    }
+  }
+</style>

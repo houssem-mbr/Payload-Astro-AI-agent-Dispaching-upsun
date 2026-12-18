@@ -1,0 +1,96 @@
+---
+import RichText from './RichText.astro';
+import type { FAQBlock } from '../lib/payload';
+
+interface Props {
+  block: FAQBlock;
+}
+
+const { block } = Astro.props;
+---
+
+<section class="section faq-section">
+  <div class="container faq-layout">
+    <div class="faq-intro">
+      <p class="eyebrow">{block.eyebrow ?? 'Useful details'}</p>
+      <h2>{block.heading}</h2>
+    </div>
+    {block.items && block.items.length > 0 ? (
+      <div class="faq-list">
+        {block.items.map((item, index) => (
+          <details class="faq-item" open={index === 0}>
+            <summary>{item.question}</summary>
+            <RichText data={item.answer} />
+          </details>
+        ))}
+      </div>
+    ) : (
+      <p class="empty-state">Answers are being prepared.</p>
+    )}
+  </div>
+</section>
+
+<style>
+  .faq-section {
+    background: var(--paper-green);
+  }
+
+  .faq-layout {
+    display: grid;
+    grid-template-columns: minmax(13rem, 0.7fr) minmax(0, 1.3fr);
+    gap: clamp(2.5rem, 8vw, 7rem);
+  }
+
+  .faq-intro h2 {
+    max-width: 10ch;
+  }
+
+  .faq-list {
+    border-top: 1px solid #c8d2c4;
+  }
+
+  .faq-item {
+    padding-block: 1.2rem;
+    border-bottom: 1px solid #c8d2c4;
+  }
+
+  .faq-item summary {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 1.03rem;
+    font-weight: 700;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .faq-item summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-item summary::after {
+    content: '+';
+    color: #617c4d;
+    font-size: 1.2rem;
+  }
+
+  .faq-item[open] summary::after {
+    content: '-';
+  }
+
+  .faq-item .rich-text {
+    padding-top: 0.85rem;
+  }
+
+  .faq-item .rich-text :global(p) {
+    margin-bottom: 0;
+    color: var(--muted);
+  }
+
+  @media (max-width: 700px) {
+    .faq-layout {
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
+    }
+  }
+</style>

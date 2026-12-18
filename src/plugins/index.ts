@@ -10,17 +10,22 @@ import { FixedToolbarFeature, HeadingFeature, lexicalEditor } from '@payloadcms/
 import { searchFields } from '@/search/fieldOverrides'
 import { beforeSyncWithSearch } from '@/search/beforeSync'
 
-import { Page, Post } from '@/payload-types'
+import { Page, Post, Project } from '@/payload-types'
 import { getServerSideURL } from '@/utilities/getURL'
 
-const generateTitle: GenerateTitle<Post | Page> = ({ doc }) => {
-  return doc?.title ? `${doc.title} | Payload Website Template` : 'Payload Website Template'
+const generateTitle: GenerateTitle<Post | Page | Project> = ({ doc }) => {
+  return doc?.title ? `${doc.title} | Signal Foundry` : 'Signal Foundry'
 }
 
-const generateURL: GenerateURL<Post | Page> = ({ doc }) => {
+const generateURL: GenerateURL<Post | Page | Project> = ({ collectionConfig, doc }) => {
   const url = getServerSideURL()
 
-  return doc?.slug ? `${url}/${doc.slug}` : url
+  if (!doc?.slug) return url
+  if (collectionConfig?.slug === 'posts') return `${url}/insights/${doc.slug}/`
+  if (collectionConfig?.slug === 'projects') return `${url}/work/${doc.slug}/`
+  if (doc.slug === 'home') return `${url}/`
+
+  return `${url}/${doc.slug}/`
 }
 
 export const plugins: Plugin[] = [
@@ -51,8 +56,10 @@ export const plugins: Plugin[] = [
     generateURL: (docs) => docs.reduce((url, doc) => `${url}/${doc.slug}`, ''),
   }),
   seoPlugin({
+    collections: ['projects'],
     generateTitle,
     generateURL,
+    uploadsCollection: 'media',
   }),
   formBuilderPlugin({
     fields: {

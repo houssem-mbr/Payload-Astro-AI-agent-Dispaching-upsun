@@ -1,0 +1,112 @@
+---
+import RichText from '../../components/RichText.astro';
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import {
+  getMediaByID,
+  getMediaURL,
+  getPostBySlug,
+  resolveMediaURL,
+  type PayloadMedia,
+} from '../../lib/payload';
+
+const post = Astro.params.slug
+  ? await getPostBySlug(Astro.params.slug)
+  : null;
+if (!post) Astro.response.status = 404;
+const heroImage: PayloadMedia | null = post
+  ? typeof post.heroImage === 'string'
+    ? await getMediaByID(post.heroImage)
+    : (post.heroImage ?? null)
+  : null;
+const metaImage = post?.meta?.image ?? heroImage;
+const image = await getMediaURL(metaImage);
+const heroImageURL = resolveMediaURL(heroImage);
+const publishedDate = post?.publishedAt
+  ? new Intl.DateTimeFormat('en', { dateStyle: 'long' }).format(new Date(post.publishedAt))
+  : null;
+const categories = (post?.categories ?? []).filter((category) => typeof category === 'object');
+---
+
+<SiteLayout
+  title={post?.meta?.title ?? post?.title ?? 'Article not found'}
+  description={post?.meta?.description}
+  image={image}
+  type="article"
+>
+  {post ? (
+    <article class="article-page">
+      <header class="article-hero">
+        <div class="container article-hero-copy">
+          <a class="back-link" href="/insights/">&lt;- All insights</a>
+          <p class="eyebrow">Illustrative sample article{categories.length > 0 ? ` / ${categories.map((category) => category.title).join(', ')}` : ''}</p>
+          <h1>{post.title}</h1>
+          {publishedDate && <time datetime={post.publishedAt ?? undefined}>{publishedDate}</time>}
+        </div>
+        {heroImageURL && <img class="article-cover" src={heroImageURL} alt={heroImage?.alt ?? ''} fetchpriority="high" />}
+      </header>
+      <div class="container article-body">
+        <RichText data={post.content} />
+      </div>
+    </article>
+  ) : (
+    <section class="container status-message" aria-labelledby="article-not-found-title">
+      <p class="eyebrow">404</p>
+      <h1 id="article-not-found-title">Article not found</h1>
+      <a class="button" href="/insights/">Return to insights <span aria-hidden="true">-&gt;</span></a>
+    </section>
+  )}
+</SiteLayout>
+
+<style>
+  .article-hero {
+    padding-block: clamp(4rem, 8vw, 7rem) 0;
+    background: var(--paper-warm);
+  }
+
+  .article-hero-copy {
+    max-width: 62rem;
+  }
+
+  .back-link {
+    display: inline-block;
+    margin-bottom: 2rem;
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .article-hero h1 {
+    max-width: 16ch;
+    font-size: clamp(3rem, 7vw, 6.5rem);
+  }
+
+  .article-hero time {
+    display: block;
+    margin-bottom: 2.5rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .article-cover {
+    width: min(var(--content-width), calc(100% - var(--page-gutter) * 2));
+    max-height: 38rem;
+    margin: 0 auto;
+    object-fit: cover;
+  }
+
+  .article-body {
+    max-width: 54rem;
+    padding-block: 4rem 7rem;
+  }
+
+  @media (max-width: 700px) {
+    .article-cover {
+      aspect-ratio: 1.2;
+    }
+
+    .article-body {
+      padding-block: 2.5rem 5rem;
+    }
+  }
+</style>

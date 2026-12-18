@@ -1,0 +1,79 @@
+---
+import SectionHeading from './SectionHeading.astro';
+import type { ProcessBlock } from '../lib/payload';
+
+interface Props {
+  block: ProcessBlock;
+}
+
+const { block } = Astro.props;
+---
+
+<section class="section process-section">
+  <div class="container">
+    <SectionHeading eyebrow={block.eyebrow} heading={block.heading} intro={block.intro} />
+    {block.steps && block.steps.length > 0 ? (
+      <ol class="process-list">
+        {block.steps.map((step, index) => (
+          <li>
+            <span class="step-index">{String(index + 1).padStart(2, '0')}</span>
+            <div>
+              <h3>{step.title}</h3>
+              <p>{step.description}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    ) : (
+      <p class="empty-state">The process is being prepared.</p>
+    )}
+  </div>
+</section>
+
+<style>
+  .process-section {
+    background: var(--paper-warm);
+  }
+
+  .process-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+    list-style: none;
+  }
+
+  .process-list li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1.1rem;
+    padding: 1.7rem 1.2rem 1.7rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .step-index {
+    color: #6b8556;
+    font-size: 0.72rem;
+    font-weight: 750;
+    letter-spacing: 0.08em;
+  }
+
+  .process-list h3 {
+    font-family: var(--serif);
+    font-size: 1.55rem;
+    font-weight: 500;
+  }
+
+  .process-list p {
+    margin-bottom: 0;
+    color: var(--muted);
+    font-size: 0.91rem;
+  }
+
+  @media (max-width: 760px) {
+    .process-list {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

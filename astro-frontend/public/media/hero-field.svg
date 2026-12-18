@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" fill="none">
+  <defs>
+    <linearGradient id="background" x1="140" x2="1050" y1="80" y2="850" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#122D2A"/>
+      <stop offset="1" stop-color="#081715"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="300" x2="1000" y1="220" y2="720" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E4F28A"/>
+      <stop offset=".48" stop-color="#A7CB7A"/>
+      <stop offset="1" stop-color="#5D9C85"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(0 410 -460 0 810 470)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A9D180" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#A9D180" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="72" height="72" patternUnits="userSpaceOnUse">
+      <path stroke="#D8E7C3" stroke-opacity=".08" d="M72 0H0v72"/>
+    </pattern>
+  </defs>
+  <path fill="url(#background)" d="M0 0h1200v900H0z"/>
+  <path fill="url(#glow)" d="M0 0h1200v900H0z"/>
+  <path stroke="#DBE9D1" stroke-opacity=".09" d="M72 0v900M216 0v900M360 0v900M504 0v900M648 0v900M792 0v900M936 0v900M1080 0v900M0 72h1200M0 216h1200M0 360h1200M0 504h1200M0 648h1200M0 792h1200"/>
+  <circle cx="774" cy="455" r="276" stroke="#D7E8C8" stroke-opacity=".28"/>
+  <circle cx="774" cy="455" r="210" stroke="#D7E8C8" stroke-opacity=".14"/>
+  <path stroke="url(#ribbon)" stroke-linecap="round" stroke-width="42" d="M530 574c83-228 254-324 408-244 112 58 112 201 14 287-105 91-265 69-349-28-70-81-59-187 26-253"/>
+  <circle cx="938" cy="330" r="10" fill="#E4F28A"/>
+  <circle cx="618" cy="604" r="8" fill="#D5E4C0"/>
+  <path fill="#EAF0DC" fill-opacity=".72" d="M92 754h182v2H92z"/>
+  <circle cx="93" cy="755" r="5" fill="#E4F28A"/>
+</svg>

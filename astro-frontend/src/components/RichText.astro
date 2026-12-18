@@ -1,0 +1,14 @@
+---
+import { renderLexicalDocument } from '../lib/richText';
+import type { LexicalDocument } from '../lib/payload';
+
+interface Props {
+  data?: LexicalDocument | null;
+  class?: string;
+}
+
+const { data, class: className = '' } = Astro.props;
+const html = renderLexicalDocument(data);
+---
+
+{html && <div class:list={['rich-text', className]} set:html={html} />}

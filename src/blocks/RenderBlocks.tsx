@@ -3,17 +3,25 @@ import React, { Fragment } from 'react'
 import type { Page } from '@/payload-types'
 
 import { ArchiveBlock } from '@/blocks/ArchiveBlock/Component'
+import { CardsGridBlock } from '@/blocks/CardsGrid/Component'
 import { CallToActionBlock } from '@/blocks/CallToAction/Component'
 import { ContentBlock } from '@/blocks/Content/Component'
+import { FAQBlock } from '@/blocks/FAQ/Component'
 import { FormBlock } from '@/blocks/Form/Component'
 import { MediaBlock } from '@/blocks/MediaBlock/Component'
+import { ProcessBlock } from '@/blocks/Process/Component'
+import { ProjectGridBlock } from '@/blocks/ProjectGrid/Component'
 
 const blockComponents = {
   archive: ArchiveBlock,
+  cardsGrid: CardsGridBlock,
   content: ContentBlock,
   cta: CallToActionBlock,
+  faq: FAQBlock,
   formBlock: FormBlock,
   mediaBlock: MediaBlock,
+  process: ProcessBlock,
+  projectGrid: ProjectGridBlock,
 }
 
 export const RenderBlocks: React.FC<{

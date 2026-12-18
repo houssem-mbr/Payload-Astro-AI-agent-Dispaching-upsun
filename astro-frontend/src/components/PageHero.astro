@@ -1,0 +1,151 @@
+---
+import RichText from './RichText.astro';
+import { getMediaByID, resolveMediaURL, resolvePayloadLink } from '../lib/payload';
+import type { PayloadLink, PayloadMedia, PayloadPage } from '../lib/payload';
+
+interface Props {
+  page: PayloadPage;
+  home?: boolean;
+}
+
+const { page, home = false } = Astro.props;
+const mediaRelation = page.hero?.media;
+const media: PayloadMedia | null =
+  typeof mediaRelation === 'string'
+    ? await getMediaByID(mediaRelation)
+    : mediaRelation ?? null;
+const mediaURL = resolveMediaURL(media);
+const heroLinks = (page.hero?.links ?? [])
+  .map((item: PayloadLink) => ({
+    href: resolvePayloadLink(item.link),
+    label: item.link.label,
+    appearance: item.link.appearance ?? 'default',
+    newTab: item.link.newTab === true,
+  }))
+  .filter((item) => item.href && item.label);
+---
+
+<section class:list={['page-hero', `page-hero--${page.hero?.type ?? 'lowImpact'}`, home && 'page-hero--home']}>
+  <div class="container hero-layout">
+    <div class="hero-copy">
+      <p class="eyebrow eyebrow--light">{home ? 'A software and AI studio' : 'Software, thoughtfully built'}</p>
+      <h1>{page.title}</h1>
+      {page.hero?.richText && <RichText data={page.hero.richText} class="hero-intro" />}
+      {heroLinks.length > 0 && (
+        <div class="hero-actions">
+          {heroLinks.map((item, index) => (
+            <a
+              class:list={['button', index > 0 || item.appearance === 'outline' ? 'button--outline' : '']}
+              href={item.href}
+              target={item.newTab ? '_blank' : undefined}
+              rel={item.newTab ? 'noopener noreferrer' : undefined}
+            >
+              {item.label}<span aria-hidden="true">-&gt;</span>
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+    {mediaURL && (
+      <figure class="hero-visual">
+        <img src={mediaURL} alt={media?.alt ?? ''} fetchpriority="high" />
+        <figcaption>{media?.alt ?? 'Original abstract illustration'}</figcaption>
+      </figure>
+    )}
+  </div>
+</section>
+
+<style>
+  .page-hero {
+    position: relative;
+    overflow: hidden;
+    padding-block: clamp(5rem, 11vw, 9.5rem);
+    background:
+      radial-gradient(ellipse at 86% 30%, rgb(101 139 93 / 24%), transparent 36%),
+      var(--ink);
+    color: var(--paper);
+  }
+
+  .hero-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(18rem, 0.9fr);
+    align-items: center;
+    gap: clamp(2.5rem, 7vw, 6rem);
+  }
+
+  .hero-copy {
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero-copy h1 {
+    max-width: 13ch;
+    font-size: clamp(3.3rem, 7.2vw, 6.8rem);
+  }
+
+  .hero-intro {
+    max-width: 38rem;
+    color: #c8d1c7;
+    font-size: clamp(1.05rem, 1.65vw, 1.3rem);
+  }
+
+  .hero-intro :global(p) {
+    color: inherit;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+
+  .hero-visual {
+    position: relative;
+    margin: 0;
+  }
+
+  .hero-visual img {
+    width: 100%;
+    aspect-ratio: 1.15;
+    border: 1px solid rgb(255 255 255 / 16%);
+    object-fit: cover;
+  }
+
+  .hero-visual figcaption {
+    margin-top: 0.6rem;
+    color: #aebdb1;
+    font-size: 0.72rem;
+  }
+
+  .page-hero--lowImpact {
+    background: var(--paper-warm);
+    color: var(--ink);
+  }
+
+  .page-hero--lowImpact .eyebrow,
+  .page-hero--lowImpact .hero-intro,
+  .page-hero--lowImpact .hero-intro :global(p) {
+    color: var(--muted);
+  }
+
+  .page-hero--lowImpact .button--outline {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  @media (max-width: 760px) {
+    .hero-layout {
+      grid-template-columns: 1fr;
+      gap: 2.5rem;
+    }
+
+    .hero-visual {
+      max-width: 34rem;
+    }
+
+    .page-hero--home {
+      padding-top: 5rem;
+    }
+  }
+</style>

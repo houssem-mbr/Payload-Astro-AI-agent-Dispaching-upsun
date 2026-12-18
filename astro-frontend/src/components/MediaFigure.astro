@@ -1,0 +1,35 @@
+---
+import RichText from './RichText.astro';
+import { getMediaByID, resolveMediaURL } from '../lib/payload';
+import type { MediaBlock as MediaBlockData, PayloadMedia } from '../lib/payload';
+
+interface Props {
+  block: MediaBlockData;
+}
+
+const { block } = Astro.props;
+const media: PayloadMedia | null =
+  typeof block.media === 'string'
+    ? await getMediaByID(block.media)
+    : (block.media ?? null);
+const imageURL = resolveMediaURL(media);
+---
+
+{imageURL && media && (
+  <figure class="media-section container">
+    <img src={imageURL} alt={media.alt ?? ''} loading="lazy" />
+    {media.caption && <figcaption><RichText data={media.caption} /></figcaption>}
+  </figure>
+)}
+
+<style>
+  .media-section {
+    margin-block: 3rem;
+  }
+
+  .media-section img {
+    width: 100%;
+    max-height: 48rem;
+    object-fit: cover;
+  }
+</style>

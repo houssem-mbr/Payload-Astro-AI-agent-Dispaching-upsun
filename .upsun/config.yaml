@@ -1,0 +1,58 @@
+applications:
+  payload:
+    source:
+      root: /
+    type: nodejs:22
+    hooks:
+      build: |
+        npm ci
+        npm run build
+    relationships:
+      mongodb: mongodb:mongodb
+    mounts:
+      public/media:
+        source: local
+        source_path: media
+    web:
+      commands:
+        start: npm start
+      upstream:
+        socket_family: tcp
+
+  astro:
+    source:
+      root: /astro-frontend
+    type: nodejs:22
+    hooks:
+      build: |
+        npm ci
+        npm run build
+    web:
+      commands:
+        start: npm start
+      upstream:
+        socket_family: tcp
+
+  ai-engine:
+    source:
+      root: /ai-engine
+    type: python:3.12
+    hooks:
+      build: pip install -r requirements.txt
+    web:
+      commands:
+        start: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+      upstream:
+        socket_family: tcp
+
+services:
+  mongodb:
+    type: mongodb:7.0
+
+routes:
+  "https://{default}/":
+    type: upstream
+    upstream: "astro:http"
+  "https://cms.{default}/":
+    type: upstream
+    upstream: "payload:http"

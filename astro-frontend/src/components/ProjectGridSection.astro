@@ -1,0 +1,50 @@
+---
+import ProjectCard from './ProjectCard.astro';
+import SectionHeading from './SectionHeading.astro';
+import { getProjects } from '../lib/payload';
+import type { PayloadProject, ProjectGridBlock } from '../lib/payload';
+
+interface Props {
+  block: ProjectGridBlock;
+}
+
+const { block } = Astro.props;
+const allProjects = await getProjects();
+const projects = (block.projects ?? [])
+  .map((relation): PayloadProject | undefined => {
+    if (typeof relation === 'object') return relation;
+    return allProjects.find((project) => String(project.id) === String(relation));
+  })
+  .filter((project): project is PayloadProject => Boolean(project));
+---
+
+<section class="section project-grid-section">
+  <div class="container">
+    <SectionHeading eyebrow={block.eyebrow} heading={block.heading} intro={block.intro} />
+    {projects.length > 0 ? (
+      <div class="project-grid">
+        {projects.map((project) => <ProjectCard project={project} />)}
+      </div>
+    ) : (
+      <p class="empty-state">Published project studies will appear here.</p>
+    )}
+  </div>
+</section>
+
+<style>
+  .project-grid-section {
+    background: var(--paper-warm);
+  }
+
+  .project-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  @media (max-width: 650px) {
+    .project-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

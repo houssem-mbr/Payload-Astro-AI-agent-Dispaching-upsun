@@ -1,0 +1,274 @@
+---
+import RichText from './RichText.astro';
+import { getFormByID, PAYLOAD_API_BASE } from '../lib/payload';
+import type { FormBlock as FormBlockData, PayloadForm } from '../lib/payload';
+
+interface Props {
+  block: FormBlockData;
+}
+
+const { block } = Astro.props;
+const formRelation = block.form;
+const form: PayloadForm | null =
+  typeof formRelation === 'string'
+    ? await getFormByID(formRelation)
+    : (formRelation ?? null);
+
+if (!form) {
+  throw new Error('The Page Form block is missing its required Payload form relationship.');
+}
+
+const formID = `payload-form-${form.id}`;
+---
+
+<section class="section contact-form-section">
+  <div class="container contact-form-layout">
+    <div class="contact-form-intro">
+      {block.enableIntro && block.introContent ? (
+        <RichText data={block.introContent} />
+      ) : (
+        <>
+          <p class="eyebrow">A useful first conversation</p>
+          <h2>Tell us what you are working through.</h2>
+        </>
+      )}
+    </div>
+    <div class="contact-form-panel">
+      <form
+        id={formID}
+        class="contact-form"
+        data-payload-form
+        data-endpoint={`${PAYLOAD_API_BASE}/api/form-submissions`}
+        data-form-id={form.id}
+      >
+        {(form.fields ?? []).map((field, index) => {
+          const fieldID = `${formID}-${field.name ?? index}`;
+          const label = field.label ?? field.name ?? 'Your response';
+
+          if (field.blockType === 'message') {
+            return <div class="form-message"><RichText data={field.message} /></div>;
+          }
+
+          if (field.blockType === 'checkbox') {
+            return (
+              <label class="form-checkbox" for={fieldID}>
+                <input
+                  id={fieldID}
+                  type="checkbox"
+                  name={field.name}
+                  required={field.required === true}
+                  checked={field.defaultValue === true}
+                />
+                <span>{label}</span>
+              </label>
+            );
+          }
+
+          if (field.blockType === 'textarea') {
+            return (
+              <label class="form-field" for={fieldID}>
+                <span>{label}{field.required && <i aria-hidden="true"> *</i>}</span>
+                <textarea
+                  id={fieldID}
+                  name={field.name}
+                  required={field.required === true}
+                  rows={5}
+                  placeholder={typeof field.defaultValue === 'string' ? field.defaultValue : undefined}
+                />
+              </label>
+            );
+          }
+
+          if (field.blockType === 'select') {
+            return (
+              <label class="form-field" for={fieldID}>
+                <span>{label}{field.required && <i aria-hidden="true"> *</i>}</span>
+                <select id={fieldID} name={field.name} required={field.required === true}>
+                  <option value="">Choose an option</option>
+                  {(field.options ?? []).map((option) => (
+                    <option value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+              </label>
+            );
+          }
+
+          const inputType =
+            field.blockType === 'email' ||
+            field.blockType === 'number' ||
+            field.blockType === 'date'
+              ? field.blockType
+              : 'text';
+
+          return (
+            <label class="form-field" for={fieldID}>
+              <span>{label}{field.required && <i aria-hidden="true"> *</i>}</span>
+              <input
+                id={fieldID}
+                type={inputType}
+                name={field.name}
+                required={field.required === true}
+                value={typeof field.defaultValue === 'string' ? field.defaultValue : undefined}
+              />
+            </label>
+          );
+        })}
+        <button class="button" type="submit">{form.submitButtonLabel || 'Send enquiry'} <span aria-hidden="true">-&gt;</span></button>
+        <p class="form-status" role="status" aria-live="polite"></p>
+      </form>
+      <div class="form-confirmation" data-form-confirmation hidden>
+        {form.confirmationMessage
+          ? <RichText data={form.confirmationMessage} />
+          : <p>Thank you. Your message has been received.</p>}
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>('[data-payload-form]').forEach((form) => {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+
+      const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+      const status = form.querySelector<HTMLElement>('[role="status"]');
+      const confirmation = form.parentElement?.querySelector<HTMLElement>('[data-form-confirmation]');
+      const endpoint = form.dataset.endpoint;
+      const formID = form.dataset.formId;
+
+      if (!endpoint || !formID || !button || !status || !confirmation) {
+        status && (status.textContent = 'The form could not be initialized. Please try again later.');
+        return;
+      }
+
+      button.disabled = true;
+      status.textContent = 'Sending...';
+
+      try {
+        const submissionData = Array.from(new FormData(form).entries()).map(([field, value]) => ({
+          field,
+          value: String(value),
+        }));
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ form: formID, submissionData }),
+        });
+        const result: { errors?: Array<{ message?: string }> } = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.errors?.[0]?.message || `Submission failed (${response.status}).`);
+        }
+
+        form.hidden = true;
+        confirmation.hidden = false;
+        status.textContent = '';
+      } catch (error) {
+        status.textContent =
+          error instanceof Error ? error.message : 'The form could not be submitted. Please try again.';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  });
+</script>
+
+<style>
+  .contact-form-section {
+    background: var(--paper-green);
+  }
+
+  .contact-form-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(19rem, 1fr);
+    gap: clamp(2.5rem, 8vw, 7rem);
+  }
+
+  .contact-form-intro {
+    max-width: 32rem;
+  }
+
+  .contact-form-intro h2 {
+    font-size: clamp(2.5rem, 5vw, 4.25rem);
+  }
+
+  .contact-form-panel {
+    padding: clamp(1.25rem, 4vw, 2.5rem);
+    background: var(--paper);
+  }
+
+  .contact-form {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .form-field {
+    display: grid;
+    gap: 0.45rem;
+    color: var(--ink);
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .form-field i {
+    color: #9c573a;
+    font-style: normal;
+  }
+
+  .form-field input,
+  .form-field select,
+  .form-field textarea {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.75rem;
+    border: 1px solid #c9d1c7;
+    border-radius: 0;
+    background: white;
+    color: var(--ink);
+    font-weight: 450;
+  }
+
+  .form-field textarea {
+    resize: vertical;
+  }
+
+  .form-checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+  }
+
+  .form-checkbox input {
+    margin-top: 0.35rem;
+  }
+
+  .contact-form button {
+    justify-self: start;
+    border: 0;
+    cursor: pointer;
+  }
+
+  .contact-form button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+  }
+
+  .form-status {
+    min-height: 1.4em;
+    margin: 0;
+    color: #9c573a;
+    font-size: 0.85rem;
+  }
+
+  .form-confirmation {
+    color: var(--ink);
+  }
+
+  @media (max-width: 760px) {
+    .contact-form-layout {
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+  }
+</style>

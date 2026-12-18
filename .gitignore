@@ -3,6 +3,11 @@ dist / media
 node_modules
 .DS_Store
 .env
+.env.*
+*.env
+!.env.example
+**/.venv/
+**/__pycache__/
 .next
 next-env.d.ts
 .vercel

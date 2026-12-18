@@ -1,0 +1,43 @@
+---
+import ArchiveSection from './ArchiveSection.astro';
+import CardsGridSection from './CardsGridSection.astro';
+import ContactForm from './ContactForm.astro';
+import ContentSection from './ContentSection.astro';
+import CTASection from './CTASection.astro';
+import FAQSection from './FAQSection.astro';
+import MediaFigure from './MediaFigure.astro';
+import ProcessSection from './ProcessSection.astro';
+import ProjectGridSection from './ProjectGridSection.astro';
+import type { PayloadPageBlock } from '../lib/payload';
+
+interface Props {
+  blocks?: PayloadPageBlock[] | null;
+}
+
+const { blocks = [] } = Astro.props;
+---
+
+{blocks.map((block) => {
+  switch (block.blockType) {
+    case 'content':
+      return <ContentSection block={block} />;
+    case 'cta':
+      return <CTASection block={block} />;
+    case 'mediaBlock':
+      return <MediaFigure block={block} />;
+    case 'archive':
+      return <ArchiveSection block={block} />;
+    case 'formBlock':
+      return <ContactForm block={block} />;
+    case 'cardsGrid':
+      return <CardsGridSection block={block} />;
+    case 'process':
+      return <ProcessSection block={block} />;
+    case 'faq':
+      return <FAQSection block={block} />;
+    case 'projectGrid':
+      return <ProjectGridSection block={block} />;
+    default:
+      return null;
+  }
+})}
