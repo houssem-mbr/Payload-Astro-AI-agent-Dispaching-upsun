@@ -22,7 +22,7 @@ applications:
   astro:
     source:
       root: /astro-frontend
-    type: nodejs:22
+    type: nodejs:24
     hooks:
       build: |
         npm ci
