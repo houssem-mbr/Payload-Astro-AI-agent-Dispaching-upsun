@@ -1,14 +1,38 @@
 
+import asyncio
 import json
+import logging
 import os
-from typing import TypedDict
+from typing import Literal, TypedDict
 
+from anthropic import APITimeoutError
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 from langchain_anthropic import ChatAnthropic
 from langgraph.graph import StateGraph, START, END
 
+from app.page_schema import PageGenerationOutput
+
 load_dotenv()
+
+logger = logging.getLogger("ai_engine")
+TaskType = Literal["page", "article", "landing_page"]
+SUPPORTED_TASK_TYPES = frozenset({"page", "article", "landing_page"})
+DEFAULT_ANTHROPIC_TIMEOUT_SECONDS = 60.0
+MIN_ANTHROPIC_TIMEOUT_SECONDS = 1.0
+MAX_ANTHROPIC_TIMEOUT_SECONDS = 300.0
+
+
+class AIEngineConfigurationError(Exception):
+    pass
+
+
+class GenerationTimeoutError(Exception):
+    pass
+
+
+class GenerationError(Exception):
+    pass
 
 
 # 1. Structured content schema
@@ -33,7 +57,8 @@ class GeneratedPage(BaseModel):
 
 class WorkflowState(TypedDict):
     user_request: str
-    task_type: str
+    task_type: TaskType
+    page_draft_mode: bool
     content: dict
     generated_content: str
     status: str
@@ -43,47 +68,71 @@ class WorkflowState(TypedDict):
 # 3. Node: classify request
 
 def classify_request(state: WorkflowState):
-    task_type = state.get("task_type") or "page"
-
-    allowed_types = ["page", "article", "landing_page"]
-
-    if task_type not in allowed_types:
-        task_type = "page"
-
-    return {"task_type": task_type}
+    if state["task_type"] not in SUPPORTED_TASK_TYPES:
+        raise ValueError("Unsupported task type.")
+    return {"task_type": state["task_type"]}
 
 
 # 4. Node: generate content with Claude
 
-def generate_content(state: WorkflowState):
+def get_anthropic_timeout() -> float:
+    configured_timeout = os.getenv("ANTHROPIC_TIMEOUT_SECONDS")
+    if configured_timeout is None:
+        return DEFAULT_ANTHROPIC_TIMEOUT_SECONDS
+
+    try:
+        timeout_seconds = float(configured_timeout)
+    except ValueError:
+        raise AIEngineConfigurationError(
+            "ANTHROPIC_TIMEOUT_SECONDS must be a number."
+        ) from None
+
+    if not (
+        MIN_ANTHROPIC_TIMEOUT_SECONDS
+        <= timeout_seconds
+        <= MAX_ANTHROPIC_TIMEOUT_SECONDS
+    ):
+        raise AIEngineConfigurationError(
+            "ANTHROPIC_TIMEOUT_SECONDS is outside the supported range."
+        )
+    return timeout_seconds
+
+
+async def generate_content(state: WorkflowState):
     api_key = os.getenv("ANTHROPIC_API_KEY")
-
     if not api_key:
-        return {"error": "ANTHROPIC_API_KEY is missing"}
+        raise AIEngineConfigurationError("ANTHROPIC_API_KEY is missing.")
 
-    model_name = os.getenv(
-        "ANTHROPIC_MODEL",
-        "claude-sonnet-4-6"
-    )
+    timeout_seconds = get_anthropic_timeout()
+    model_name = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-6")
 
     try:
         llm = ChatAnthropic(
             model=model_name,
             api_key=api_key,
-            max_tokens=3000
-)
-
-        structured_llm = llm.with_structured_output(GeneratedPage)
+            max_tokens=3000,
+            default_request_timeout=timeout_seconds,
+        )
+        output_schema = (
+            PageGenerationOutput
+            if state["page_draft_mode"]
+            else GeneratedPage
+        )
+        structured_llm = llm.with_structured_output(output_schema)
 
         prompt = f"""
 You are a professional website content writer.
 
 Create high-quality website content based on this request.
 
-Content type: {state['task_type']}
+Content type: {state["task_type"]}
+Content type guidance:
+- page: informative content for a general website page.
+- article: a coherent editorial article with a useful introduction and sections.
+- landing_page: conversion-focused content with a clear value proposition and call to action.
 
 User request:
-{state['user_request']}
+{state["user_request"]}
 
 Requirements:
 - Write clear, professional and engaging content.
@@ -94,23 +143,46 @@ Requirements:
 - Avoid generic filler text.
 - Return valid structured content matching the schema.
 """
+        if state["page_draft_mode"]:
+            prompt += """
+For AI Page Builder drafts:
+- Return plain text only; do not include HTML or Payload block definitions.
+- Provide between 1 and 10 sections with non-empty headings and bodies.
+- Keep every field within the maximum lengths represented by the schema.
+"""
 
-        result = structured_llm.invoke(prompt)
+        logger.info(
+            "anthropic_generation_started",
+            extra={"task_type": state["task_type"]},
+        )
+        async with asyncio.timeout(timeout_seconds):
+            result = await structured_llm.ainvoke(prompt)
         content = result.model_dump()
 
+        logger.info(
+            "anthropic_generation_completed",
+            extra={"task_type": state["task_type"], "outcome": "completed"},
+        )
         return {
             "content": content,
             "generated_content": json.dumps(
                 content,
-                ensure_ascii=False
+                ensure_ascii=False,
             ),
-            "error": ""
+            "error": "",
         }
-
+    except (APITimeoutError, TimeoutError) as exc:
+        logger.warning(
+            "anthropic_generation_timed_out",
+            extra={"task_type": state["task_type"], "error_type": type(exc).__name__},
+        )
+        raise GenerationTimeoutError("Anthropic request timed out.") from exc
     except Exception as exc:
-        return {
-            "error": f"Content generation failed: {str(exc)}"
-        }
+        logger.error(
+            "anthropic_generation_failed",
+            extra={"task_type": state["task_type"], "error_type": type(exc).__name__},
+        )
+        raise GenerationError("Anthropic content generation failed.") from exc
 
 
 # 5. Node: validate content
@@ -164,15 +236,23 @@ workflow = builder.compile()
 
 # 7. Public workflow function
 
-def run_workflow(
+async def run_workflow_async(
     user_request: str,
-    task_type: str = "page"
+    task_type: TaskType = "page",
+    page_draft_mode: bool = False,
 ):
-    return workflow.invoke({
-        "user_request": user_request,
-        "task_type": task_type,
-        "content": {},
-        "generated_content": "",
-        "status": "processing",
-        "error": ""
-    })
+    return await workflow.ainvoke(
+        {
+            "user_request": user_request,
+            "task_type": task_type,
+            "page_draft_mode": page_draft_mode,
+            "content": {},
+            "generated_content": "",
+            "status": "processing",
+            "error": "",
+        }
+    )
+
+
+def run_workflow(user_request: str, task_type: TaskType = "page"):
+    return asyncio.run(run_workflow_async(user_request, task_type))

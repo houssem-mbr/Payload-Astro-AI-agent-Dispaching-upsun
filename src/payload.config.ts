@@ -12,6 +12,7 @@ import { Projects } from './collections/Projects'
 import { Users } from './collections/Users'
 import { Footer } from './Footer/config'
 import { Header } from './Header/config'
+import { aiPageBuilderEndpoint } from './endpoints/ai-page-builder'
 import { plugins } from './plugins'
 import { defaultLexical } from '@/fields/defaultLexical'
 import { getServerSideURL } from './utilities/getURL'
@@ -30,9 +31,17 @@ export default buildConfig({
       // The `BeforeLogin` component renders a message that you see while logging into your admin panel.
       // Feel free to delete this at any time. Simply remove the line below.
       beforeLogin: ['@/components/BeforeLogin'],
+      afterNavLinks: ['@/components/AIPageBuilder/NavLink'],
       // The `BeforeDashboard` component renders the 'welcome' block that you see after logging into your admin panel.
       // Feel free to delete this at any time. Simply remove the line below.
       beforeDashboard: ['@/components/BeforeDashboard'],
+      views: {
+        aiPageBuilder: {
+          Component: '@/components/AIPageBuilder',
+          path: '/ai-page-builder',
+          exact: true,
+        },
+      },
     },
     importMap: {
       baseDir: path.resolve(dirname),
@@ -67,6 +76,7 @@ export default buildConfig({
     url: process.env.DATABASE_URL || '',
   }),
   collections: [Pages, Posts, Projects, Media, Categories, Users],
+  endpoints: [aiPageBuilderEndpoint],
   cors: corsOrigins,
   globals: [Header, Footer],
   plugins,

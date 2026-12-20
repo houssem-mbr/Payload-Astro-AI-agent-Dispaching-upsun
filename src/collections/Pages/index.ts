@@ -1,4 +1,5 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
+import type { Page } from '../../payload-types'
 
 import { authenticated } from '../../access/authenticated'
 import { authenticatedOrPublished } from '../../access/authenticatedOrPublished'
@@ -11,6 +12,7 @@ import { FormBlock } from '../../blocks/Form/config'
 import { MediaBlock } from '../../blocks/MediaBlock/config'
 import { Process } from '../../blocks/Process/config'
 import { ProjectGrid } from '../../blocks/ProjectGrid/config'
+import { aiPageDraftsEndpoint } from '../../endpoints/ai-page-drafts'
 import { hero } from '@/heros/config'
 import { slugField } from 'payload'
 import { populatePublishedAt } from '../../hooks/populatePublishedAt'
@@ -25,8 +27,23 @@ import {
   PreviewField,
 } from '@payloadcms/plugin-seo/fields'
 
+export const clearAIDraftPublishedAt = (data: Partial<Page>, isAIDraft: boolean): Partial<Page> => {
+  if (isAIDraft && data._status === 'draft') {
+    return {
+      ...data,
+      publishedAt: null,
+    }
+  }
+
+  return data
+}
+
+const preventAIDraftPublishedAt: CollectionBeforeChangeHook<Page> = ({ data, req }) =>
+  clearAIDraftPublishedAt(data, req.context.novaAIDraft === true)
+
 export const Pages: CollectionConfig<'pages'> = {
   slug: 'pages',
+  endpoints: [aiPageDraftsEndpoint],
   access: {
     create: authenticated,
     delete: authenticated,
@@ -135,7 +152,7 @@ export const Pages: CollectionConfig<'pages'> = {
   ],
   hooks: {
     afterChange: [revalidatePage],
-    beforeChange: [populatePublishedAt],
+    beforeChange: [populatePublishedAt, preventAIDraftPublishedAt],
     afterDelete: [revalidateDelete],
   },
   versions: {
